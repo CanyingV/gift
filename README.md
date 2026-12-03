@@ -1,3 +1,4 @@
+![img.png](img.png)
 # 礼记
 
 轻量本地礼单记录应用，页面与 API 由 Python 标准库提供，数据库操作使用 peewee ORM，数据保存在当前目录的 SQLite 文件中。
