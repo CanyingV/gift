@@ -30,27 +30,34 @@ public class MainActivity extends Activity {
         settings.setAllowFileAccess(true);
         webView.setWebViewClient(new WebViewClient());
 
-        // Chaquopy 的 Python 解释器需要在APP启动时初始化一次
-        if (!Python.isStarted()) {
-            Python.start(new AndroidPlatform(this));
-        }
-
         try {
+            // Chaquopy 的 Python 解释器需要在APP启动时初始化一次
+            if (!Python.isStarted()) {
+                Python.start(new AndroidPlatform(this));
+            }
+
             prepareFiles();
-        } catch (IOException e) {
-            throw new RuntimeException("初始化数据失败", e);
+
+            File filesDir = getFilesDir();
+            String baseDir = new File(filesDir, "www").getAbsolutePath();
+            String dbPath = new File(filesDir, "gift").getAbsolutePath();
+
+            Python py = Python.getInstance();
+            int port = py.getModule("mobile_entry")
+                         .callAttr("start", baseDir, dbPath)
+                         .toInt();
+
+            webView.loadUrl("http://127.0.0.1:" + port + "/");
+        } catch (Exception e) {
+            // 启动失败时给出可见提示，避免只有一闪而过、无法排查的崩溃
+            String message = e.getMessage() == null ? e.toString() : e.getMessage();
+            message = message.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
+            webView.loadDataWithBaseURL(null,
+                    "<html><body style='font-family:sans-serif;padding:24px;line-height:1.6'>"
+                            + "<h3>启动失败</h3><pre style='white-space:pre-wrap'>" + message
+                            + "</pre><p>请把以上信息反馈给开发者。</p></body></html>",
+                    "text/html", "UTF-8", null);
         }
-
-        File filesDir = getFilesDir();
-        String baseDir = new File(filesDir, "www").getAbsolutePath();
-        String dbPath = new File(filesDir, "gift").getAbsolutePath();
-
-        Python py = Python.getInstance();
-        int port = py.getModule("mobile_entry")
-                     .callAttr("start", baseDir, dbPath)
-                     .toInt();
-
-        webView.loadUrl("http://127.0.0.1:" + port + "/");
     }
 
     /** 把随包资源解包到应用私有目录：静态文件每次覆盖，数据库仅在首次创建。 */
@@ -59,7 +66,8 @@ public class MainActivity extends Activity {
         File www = new File(filesDir, "www");
         if (!www.exists()) www.mkdirs();
 
-        copyAsset("index.html", new File(www, "index.html"), true);
+        // 首页模板位于 templates/index.html，由 Handler 在请求 "/" 时映射，
+        // assets 根目录没有 index.html，不要在这里单独拷贝。
         copyAssetDir("templates", new File(www, "templates"));
         copyAssetDir("static", new File(www, "static"));
         copyAsset("gift", new File(filesDir, "gift"), false);

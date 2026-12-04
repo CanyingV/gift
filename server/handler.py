@@ -12,6 +12,11 @@ class Handler(SimpleHTTPRequestHandler):
     def __init__(self, *a, **kw):
         super().__init__(*a, directory=BASE, **kw)
 
+    def end_headers(self):
+        # 本地应用禁用缓存，避免改了 CSS/JS 后仍加载到旧资源
+        self.send_header('Cache-Control', 'no-store')
+        super().end_headers()
+
     def _body(self):
         length = int(self.headers.get('Content-Length', 0))
         if not length:
