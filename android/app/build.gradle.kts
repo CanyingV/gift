@@ -30,6 +30,11 @@ android {
         targetSdk = 36
         versionCode = 1
         versionName = "1.0"
+
+        // Python 3.11 同时支持 32 位和 64 位 ABI，全部打包以兼容旧手机
+        ndk {
+            abiFilters += listOf("armeabi-v7a", "arm64-v8a", "x86", "x86_64")
+        }
     }
 
     buildTypes {
@@ -50,9 +55,6 @@ chaquopy {
         // peewee 是纯 Python ORM，无 C 扩展，Chaquopy 可直接安装
         pip {
             install("peewee==4.5.3")
-        }
-        android.defaultConfig.ndk {
-            abiFilters += listOf("arm64-v8a", "x86_64")
         }
     }
 }
