@@ -37,6 +37,14 @@ android {
         }
     }
 
+    // AGP 9 不允许在 Manifest 里写 extractNativeLibs，必须用 DSL 开启旧式解包，
+    // 否则某些安装器不会把 so 解到 nativeLibraryDir，导致 libpython3.11.so 找不到。
+    packaging {
+        jniLibs {
+            useLegacyPackaging = true
+        }
+    }
+
     buildTypes {
         getByName("release") {
             isMinifyEnabled = false
